@@ -1,0 +1,155 @@
+{
+ "note": "Three interleaved runs per build. before = origin/main 45f9e725; r1 = round 1 (84af83f9); r2 = round 2 hero camera",
+ "runs": {
+  "before": [
+   {
+    "desktop": {
+     "cpuMedianMs": 5.1,
+     "cpuP95Ms": 9.1,
+     "firstDrawMs": 196,
+     "drawCallsPerFrame": 126,
+     "trianglesPerFrame": 2023038
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 6.6,
+     "cpuP95Ms": 7.9,
+     "firstDrawMs": 732,
+     "drawCallsPerFrame": 120,
+     "trianglesPerFrame": 2012890
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 6.2,
+     "cpuP95Ms": 8.4,
+     "firstDrawMs": 204,
+     "drawCallsPerFrame": 126,
+     "trianglesPerFrame": 2023038
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 8,
+     "cpuP95Ms": 9.5,
+     "firstDrawMs": 794,
+     "drawCallsPerFrame": 120,
+     "trianglesPerFrame": 2012890
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 5.6,
+     "cpuP95Ms": 9.2,
+     "firstDrawMs": 195,
+     "drawCallsPerFrame": 126,
+     "trianglesPerFrame": 2023038
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 6.7,
+     "cpuP95Ms": 7.9,
+     "firstDrawMs": 724,
+     "drawCallsPerFrame": 120,
+     "trianglesPerFrame": 2012890
+    }
+   }
+  ],
+  "r1": [
+   {
+    "desktop": {
+     "cpuMedianMs": 5.7,
+     "cpuP95Ms": 7.7,
+     "firstDrawMs": 232,
+     "drawCallsPerFrame": 158,
+     "trianglesPerFrame": 2970122
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 9.9,
+     "cpuP95Ms": 11.7,
+     "firstDrawMs": 895,
+     "drawCallsPerFrame": 152,
+     "trianglesPerFrame": 2959974
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 5.6,
+     "cpuP95Ms": 8.4,
+     "firstDrawMs": 241,
+     "drawCallsPerFrame": 158,
+     "trianglesPerFrame": 2970122
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 7.2,
+     "cpuP95Ms": 8.7,
+     "firstDrawMs": 893,
+     "drawCallsPerFrame": 152,
+     "trianglesPerFrame": 2959974
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 5.6,
+     "cpuP95Ms": 9.7,
+     "firstDrawMs": 218,
+     "drawCallsPerFrame": 158,
+     "trianglesPerFrame": 2970122
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 8.1,
+     "cpuP95Ms": 9.6,
+     "firstDrawMs": 807,
+     "drawCallsPerFrame": 152,
+     "trianglesPerFrame": 2959974
+    }
+   }
+  ],
+  "r2": [
+   {
+    "desktop": {
+     "cpuMedianMs": 2.4,
+     "cpuP95Ms": 7.9,
+     "firstDrawMs": 230,
+     "drawCallsPerFrame": 175,
+     "trianglesPerFrame": 2985310
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 8.6,
+     "cpuP95Ms": 9.8,
+     "firstDrawMs": 881,
+     "drawCallsPerFrame": 160,
+     "trianglesPerFrame": 2961680
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 5.9,
+     "cpuP95Ms": 8.7,
+     "firstDrawMs": 224,
+     "drawCallsPerFrame": 175,
+     "trianglesPerFrame": 2985310
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 8.1,
+     "cpuP95Ms": 9.6,
+     "firstDrawMs": 797,
+     "drawCallsPerFrame": 160,
+     "trianglesPerFrame": 2961680
+    }
+   },
+   {
+    "desktop": {
+     "cpuMedianMs": 5.8,
+     "cpuP95Ms": 8.6,
+     "firstDrawMs": 227,
+     "drawCallsPerFrame": 175,
+     "trianglesPerFrame": 2985310
+    },
+    "phone-4xcpu": {
+     "cpuMedianMs": 8,
+     "cpuP95Ms": 9.3,
+     "firstDrawMs": 807,
+     "drawCallsPerFrame": 160,
+     "trianglesPerFrame": 2961680
+    }
+   }
+  ]
+ }
+}
