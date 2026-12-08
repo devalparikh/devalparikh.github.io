@@ -1,4 +1,11 @@
 {
+  "autoeval": {
+    "src": "/img/previews/autoeval.webp",
+    "width": 1200,
+    "height": 600,
+    "source": "https://opengraph.githubassets.com/a319bcc950d12b2cee7e7e4d7ce342fbe55df71898f2dcbe9aa469fb072817ab/devalparikh/auto-eval",
+    "fetchedAt": "2026-12-08T01:42:51.942Z"
+  },
   "rolodex": {
     "src": "/img/previews/rolodex.webp",
     "width": 1200,

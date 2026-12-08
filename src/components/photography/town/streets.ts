@@ -54,6 +54,12 @@ export function streets(m: Model) {
     form("box", w * 0.26, h + 0.56, -0.55, 0.35, 0.85, 0.36, wall, g);
     form("box", w * 0.26, h + 0.99, -0.55, 0.43, 0.11, 0.44, chalk, g);
     form("drum", w / 2 - 0.08, h * 0.49, 1.19, 0.065, h * 0.96, 0.065, "#7c7867", g);
+    // Chimney pots on every stack; flat roofs also carry a condenser.
+    for (const dx of [-0.08, 0.08]) form("fillDrum", w * 0.26 + dx, h + 1.11, -0.55, 0.08, 0.14, 0.08, "#8a6a55", g);
+    if (kind === "cornice") {
+      form("fillBox", w * 0.22, h + 0.44, 0.45, 0.4, 0.26, 0.32, "#c9c5b7", g);
+      form("fillDrum", w * 0.22, h + 0.58, 0.45, 0.24, 0.02, 0.24, "#7c7867", g);
+    }
     if (kind === "cornice") {
       form("box", -0.22, h + 0.29, -0.33, 0.69, 0.08, 0.65, "#304749", g);
       form("box", -0.22, h + 0.38, -0.33, 0.55, 0.13, 0.52, "#95aeb0", g);
