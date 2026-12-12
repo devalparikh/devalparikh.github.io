@@ -1,4 +1,5 @@
 import * as T from "three";
+import { instanceBatch, pruneScenery } from "./instance-batch";
 import { vehicleShapes } from "./vehicles";
 import { printTexture, type Surface } from "./print";
 import { spruceWhorl, inkCreases, arcade, mansard, bridgeArch, frond, gable, hull, ridge } from "./contours";
@@ -40,15 +41,20 @@ export function model() {
     canopy: new T.IcosahedronGeometry(0.53, 0),
     pane: new T.PlaneGeometry(1, 1),
     post: new T.CylinderGeometry(0.5, 0.5, 1, 6),
+    // Soft hem, fitted waist and rounded shoulders, also used by the
+    // lighter street figures. The profile closes at the collar.
+    coat: new T.LatheGeometry(
+      [[0, -0.5], [0.46, -0.48], [0.43, -0.1], [0.5, 0.27], [0.43, 0.41], [0, 0.53]]
+        .map(([r, y]) => new T.Vector2(r, y)), 10,
+    ),
     bead: new T.SphereGeometry(0.5, 8, 6),
     round: new T.SphereGeometry(0.5, 14, 10),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     cone: new T.ConeGeometry(0.5, 1, 12),
     spire: inkCreases(new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4)),
   };
-  // Static scenery that looks like a batch with moving members gets its own
-  // instanced mesh. A batch with any moving part re-uploads every matrix each
-  // frame, so the infill city and rooftop clutter stay out of those buffers.
+  // Keep the fill aliases for scenery. Most can now share the same draw
+  // as moving parts because only the moving prefix is uploaded per frame.
   const aliases: Record<string, keyof typeof shapes | Surface> = {
     fillBox: "box", fillMasonry: "masonry", fillSlate: "slate", fillSetts: "setts",
     fillMeadow: "meadow", fillLagoon: "lagoon", fillSpruce: "spruce",
@@ -61,6 +67,7 @@ export function model() {
     [shapes.bead, new T.SphereGeometry(0.5, 6, 4)],
     [shapes.round, new T.SphereGeometry(0.5, 9, 6)],
     [shapes.drum, new T.CylinderGeometry(0.5, 0.5, 1, 10)],
+    [shapes.rim, new T.TorusGeometry(0.46, 0.042, 3, 12)],
   ]);
   const profileBatches: { mesh: T.InstancedMesh; near: T.BufferGeometry; far: T.BufferGeometry }[] = [];
   let distant = false;
@@ -247,11 +254,7 @@ export function model() {
     const glow = color === "glass";
     const fixture = color === "bulb";
     const glazed = color === "glazing";
-    const key = shape + (typeof color === "object" ? "-floodlit" : fixture ? "-bulb" : glow ? "-lit" : glazed ? "-glazed" : "");
-    if (look !== shape && !finishes.has(key)) {
-      const finish = finishes.get(key.replace(shape, look));
-      if (finish) finishes.set(key, finish);
-    }
+    const key = look + (typeof color === "object" ? "-floodlit" : fixture ? "-bulb" : glow ? "-lit" : glazed ? "-glazed" : "");
     let parts = batch.get(key);
     if (!parts) batch.set(key, (parts = { geometry, glow, glazed, transforms: [], colors: [] }));
     temp.position.set(x, y, z);
@@ -322,37 +325,60 @@ export function model() {
     plaque.scale.set(w, h, 0.05);
     parent.add(plaque);
   }
-  function place(x: number, z: number) {
+  const lots: { group: T.Group; bounds?: T.Box3; start: number }[] = [];
+  function place(x: number, z: number, height = 8) {
     origin = group(x, 0, z, root);
+    // Include both lanes, the tallest roofs and the shadows they cast to
+    // ground (+X, -Z). Sea and forest slabs span many lots (height 0).
+    const bounds = !height ? undefined : new T.Box3(
+      new T.Vector3(x - 7.5, -0.5, z - 8 - height * 0.53),
+      new T.Vector3(x + 12 + height * 0.75, height, z + 8),
+    );
+    lots.push({ group: origin, bounds, start: choreographies.length });
     return origin;
   }
-  // Moving residents share draw calls with the architecture. Only their
-  // instance transforms need to be rewritten after the choreography runs.
-  const moving: { mesh: T.InstancedMesh; parent: T.Group; local: T.Matrix4; index: number }[] = [];
-  const matrix = new T.Matrix4();
-  function sync() {
-    root.updateMatrixWorld();
-    for (const part of moving) {
-      part.mesh.setMatrixAt(part.index, matrix.multiplyMatrices(part.parent.matrixWorld, part.local));
-      part.mesh.instanceMatrix.needsUpdate = true;
+  const frustum = new T.Frustum();
+  const projection = new T.Matrix4();
+  const draws = new Map<string, ReturnType<typeof instanceBatch>>();
+  let repack = true;
+  function sync(camera: T.Camera, time: number) {
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (let i = 0; i < lots.length; i++) {
+      const { group, bounds, start } = lots[i];
+      const visible = !bounds || frustum.intersectsBox(bounds);
+      if (visible !== group.visible) repack = true;
+      group.visible = visible;
+      if (!visible) continue;
+      // All routes are functions of absolute time, so returning to a street
+      // picks up its current pose without stepping through missed frames.
+      const end = lots[i + 1]?.start ?? choreographies.length;
+      for (let j = start; j < end; j++) choreographies[j](time);
+      group.updateMatrixWorld();
     }
+    for (const draw of draws.values()) draw.sync(repack);
+    repack = false;
   }
   function finish() {
     root.updateMatrixWorld(true);
     const counts = new Map<string, number>();
     for (const batch of batches.values())
       for (const [key, p] of batch) counts.set(key, (counts.get(key) ?? 0) + p.transforms.length);
-    const meshes = new Map<string, T.InstancedMesh>();
-    const offsets = new Map<string, number>();
-    for (const [parent, batch] of batches) {
-      let dynamic = false;
-      parent.traverseAncestors((a) => {
-        if (a.userData.moving) dynamic = true;
+    const entries = Array.from(batches, ([parent, batch]) => {
+      let moving = Boolean(parent.userData.moving);
+      let lot = parent;
+      parent.traverseAncestors(a => {
+        if (a.userData.moving) moving = true;
+        if (a.parent === root) lot = a as T.Group;
       });
+      return { parent, lot, moving, batch };
+    });
+    entries.sort((a, b) => Number(b.moving) - Number(a.moving));
+    for (const { parent, lot, moving, batch } of entries) {
       for (const [key, p] of batch) {
-        let mesh = meshes.get(key);
-        if (!mesh) {
-          mesh = new T.InstancedMesh(
+        let draw = draws.get(key);
+        if (!draw) {
+          const mesh = new T.InstancedMesh(
             p.geometry,
             p.glow
               ? lit
@@ -365,34 +391,19 @@ export function model() {
           if (far) profileBatches.push({ mesh, near: p.geometry, far });
           mesh.frustumCulled = false;
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-          mesh.castShadow = !p.glow && !p.glazed && key !== "pool";
+          // Tiny details (eyes, hands, wire hoops) fit inside the
+          // shadows of their owners at the sun's texel size.
+          mesh.castShadow = !p.glow && !p.glazed && key !== "pool" && key !== "bead" && key !== "rim";
           mesh.receiveShadow = true;
-          meshes.set(key, mesh);
+          draw = instanceBatch(mesh);
+          draws.set(key, draw);
           root.add(mesh);
         }
-        let index = offsets.get(key) ?? 0;
-        for (const [i, local] of p.transforms.entries()) {
-          mesh.setMatrixAt(index, matrix.multiplyMatrices(parent.matrixWorld, local));
-          mesh.setColorAt(index, p.colors[i]);
-          if (dynamic || parent.userData.moving) moving.push({ mesh, parent, local, index });
-          index++;
-        }
-        offsets.set(key, index);
+        for (const [i, local] of p.transforms.entries()) draw.append(lot, parent, local, p.colors[i], moving);
       }
     }
     batches.clear();
-    // Static groups are now baked into instance buffers and draw nothing
-    // themselves. Detach them so the per-frame matrix walk in sync() only
-    // visits what moves, plus any plain meshes such as signs and ground.
-    const keep = (node: T.Object3D): boolean => {
-      let needed = Boolean(node.userData.moving) || !(node instanceof T.Group);
-      for (const child of [...node.children]) {
-        if (keep(child)) needed = true;
-        else node.remove(child);
-      }
-      return needed;
-    };
-    for (const child of [...root.children]) if (!keep(child)) root.remove(child);
+    pruneScenery(root);
   }
   const onDispose: (() => void)[] = [];
   function dispose() {

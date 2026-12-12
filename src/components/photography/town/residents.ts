@@ -41,8 +41,7 @@ export function residents(m: Model) {
     const chest = group(0, 0, 0, hips);
     const head = group(0, 0.37, 0.01, chest);
     form("round", 0, 0.02, 0, 0.29, 0.17, 0.22, trousers, hips);
-    form("octagon", 0, 0.162, 0, 0.33, 0.29, 0.235, shirt, chest);
-    form("round", 0, 0.285, 0, 0.36, 0.125, 0.22, shirt, chest);
+    form("coat", 0, 0.164, 0, 0.35, 0.36, 0.25, shirt, chest);
     form("drum", 0, 0.326, 0, 0.115, 0.11, 0.115, skin, chest);
     form("round", 0, 0.076, 0, 0.235, 0.272, 0.215, skin, head);
     form("round", 0, 0.159, -0.023, 0.25, 0.161, 0.227, hair, head);
@@ -219,7 +218,7 @@ export function residents(m: Model) {
       form("drum", 0, 0.003, 0.07, 0.108, 0.087, 0.108, leather, cameraBody, Math.PI / 2);
       form("drum", 0, 0.003, 0.118, 0.083, 0.016, 0.083, "#789a9d", cameraBody, Math.PI / 2);
       form("box", -0.04, 0.079, -0.007, 0.071, 0.043, 0.064, ink, cameraBody);
-      form("octagon", 0, 0.028, 0, 0.339, 0.088, 0.245, shirt, chest);
+      form("drum", 0, 0.028, 0, 0.316, 0.076, 0.231, shirt, chest);
       beam([0, 0.28, 0.114], [0, 0.028, 0.117], 0.016, linen, chest);
       beam([-0.114, 0.31, 0.085], [0.115, 0.033, 0.116], 0.034, leather, chest);
       form("box", 0.145, 0.047, 0.034, 0.136, 0.176, 0.16, leather, chest);
