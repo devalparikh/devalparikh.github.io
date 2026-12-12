@@ -1,4 +1,4 @@
-import { ease, lapDistance, travel } from "./motion";
+import { blockLoop, ease, lapDistance, travel } from "./motion";
 import { studio } from "@/content/studio";
 import { newsCorner, postcardStand } from "./street-life";
 import { fitWheels } from "./wheels";
@@ -14,6 +14,7 @@ import { eiffelTower, georgetownLock, lincolnMemorial, bartholdiFountain, piazza
 import { makaleiCart, konaCoast, oceanCourse } from "./kona";
 import { courtyards } from "./courtyards";
 import { neighborhood } from "./neighborhood";
+import { capitol, chapelBridge, cite, kamakahonu, sanMarco, vecchio } from "./city-scenes";
 import { infill } from "./infill";
 
 const curbDepth = 10.78;
@@ -126,8 +127,8 @@ export function buildTown() {
     form("box", x, 1.085, 0.365, 0.24, 0.09, 0.15, signInk, billboard, -0.28);
     form("box", x, 1.039, 0.365, 0.18, 0.028, 0.095, "bulb", billboard, -0.28);
   }
-  form("planks", 0, 0.64, 0.09, 3.36, 0.88, 0.105, signInk, billboard);
-  m.sign(studio.title.join(" ").toUpperCase(), 0, 0.64, 0.145, 3.22, 0.75, "#465f58", billboard);
+  form("planks", 0, 0.64, 0.09, 4.16, 0.94, 0.105, signInk, billboard);
+  m.sign(studio.title.join(" ").toUpperCase(), 0, 0.64, 0.145, 4.05, 0.86, "#294d4b", billboard);
   // The bookshop rolls a two-tier display out under the reading-room bay.
   const bookcart = group(-0.28, 0.1, 0.66);
   for (const dx of [-0.45, 0.45]) {
@@ -152,15 +153,22 @@ export function buildTown() {
   // The reflecting pool is a separate block from both Georgetown and the glasshouse.
   block(0, 0, moss);
   yards.chessGrove();
-  form("box", 0, 0.1, 0, 2.8, 0.07, 7.44, cream);
-  form("box", 0, 0.145, -0.15, 2.14, 0.05, 3.92, water);
+  capitol(m);
+  form("setts", 0, 0.1, 0, 3.68, 0.07, 7.44, cream);
+  form("lagoon", 0, 0.145, -0.15, 2.14, 0.05, 3.92, water);
   form("box", 0, 0.31, 3.02, 1.24, 0.49, 1.24, cream);
   form("obelisk", 0, 2.83, 3.02, 1.31, 4.72, 1.31, "#eee3c9");
   form("spire", 0, 5.42, 3.02, 0.464, 0.48, 0.464, cream);
   for (const side of [-1, 1])
     for (let i = 0; i < 4; i++)
       tree(side * 2.85, -2.86 + i * 1.83, 1.7 + (i % 2) * 0.28, i % 2 ? "#97b47e" : "#cfad9e");
-  person(-1.29, 2.9, -1.29, -0.8, "#b26246", "photographer", 5);
+  // Granite coping borders the long walk. Keep the photographer's full
+  // stride on the raised path, including the turn to take the picture.
+  for (const side of [-1, 1]) {
+    form("fillBox", side * 1.091, 0.162, -0.15, 0.083, 0.071, 4.052, "#c5b395");
+    form("fillBox", 0, 0.162, -0.15 + side * 1.981, 2.1, 0.071, 0.089, "#c5b395");
+  }
+  person(-1.49, 2.9, -1.49, -0.8, "#b26246", "photographer", 5, 0.135);
 
   lincolnMemorial(m);
   n.bench(-4.37, 0, Math.PI / 2);
@@ -273,8 +281,7 @@ export function buildTown() {
   block(1, -1, water);
   yards.squero();
   form("box", 0, 0.17, -1.95, 10.62, 0.29, 3.75, "#d6c5a3");
-  house(-2.45, -1.62, 2.18, 3.1, "#dca172", "#b85d48", "FORNO", "palazzo", 0.31);
-  house(-0.28, -1.63, 1.95, 3.66, "#d6c88b", "#728b78", "CAFFÈ", "palazzo", 0.31);
+  sanMarco(m);
   house(1.84, -1.61, 2.06, 3.02, "#c7a39c", "#ad6550", "OSTERIA", "palazzo", 0.31);
   for (let i = 0; i < 9; i++) {
     const x = -3.44 + i * 0.85;
@@ -308,11 +315,15 @@ export function buildTown() {
     form("round", 0.49, 0.85, 0, 0.2, 0.22, 0.2, "#b48364", gondola);
     form("drum", 0.49, 0.96, 0, 0.28, 0.063, 0.29, cream, gondola);
     for (const side of [-1, 1]) beam([side * 1.12, 0.13, 0], [side * 1.48, 0.41, 0], 0.08, slate, gondola);
-    form("box", -0.87, 0.31, 0, 0.18, 0.34, 0.17, slate, gondola);
-    form("box", -0.87, 0.62, 0, 0.24, 0.29, 0.17, cream, gondola);
-    for (let i = 0; i < 3; i++) form("box", -0.87, 0.53 + i * 0.09, 0, 0.25, 0.04, 0.18, slate, gondola);
+    form("round", -0.87, 0.31, 0, 0.22, 0.386, 0.204, slate, gondola);
+    form("coat", -0.87, 0.602, 0, 0.263, 0.35, 0.19, cream, gondola);
+    for (let i = 0; i < 3; i++) form("drum", -0.87, 0.53 + i * 0.083, 0, 0.261, 0.04, 0.193, slate, gondola);
     form("round", -0.87, 0.89, 0, 0.23, 0.24, 0.22, "#bb825d", gondola);
     form("drum", -0.87, 1.02, 0, 0.37, 0.07, 0.34, "#d9ac67", gondola);
+    for (const side of [-1, 1]) {
+      beam([-0.87 + side * 0.117, 0.69, 0], [-0.87 + side * 0.131, 0.545, 0.038], 0.069, cream, gondola);
+      beam([-0.87 + side * 0.131, 0.545, 0.038], [-0.85 + side * 0.041, 0.621, 0.147], 0.061, "#bb825d", gondola);
+    }
     const oar = group(-0.86, 0.64, 0.13, gondola);
     beam([0, 0, 0], [0.58, -0.61, 0.47], 0.052, wood, oar);
     form("leaf", 0.59, -0.61, 0.47, 0.24, 0.07, 0.13, wood, oar);
@@ -322,7 +333,7 @@ export function buildTown() {
       oar.rotation.y = 0.38 * Math.sin(t * 1.3);
     });
   }
-  person(-2.97, -0.15, 1.9, -0.15, "#9573a1", "photographer", 6, 0.32);
+  person(-2.97, -0.41, 1.9, -0.41, "#9573a1", "photographer", 6, 0.33);
   form("setts", 0, 0.22, -4.23, 10.62, 0.38, 2.15, "#d8c9ac");
   for (const [i, tint] of ["#cb9580", "#e4c579", "#b8bbb2", "#bb9d96"].entries())
     n.shop(-3.94 + i * 2.52, -4.44, 2.34, 2.65 + (i % 3) * 0.57, tint, i % 2 ? "#698579" : brick, "");
@@ -358,6 +369,7 @@ export function buildTown() {
   block(1, -2, "#e4daca");
   yards.pottery();
   piazzaDuomo(m);
+  vecchio(m);
   for (let i = 0; i < 3; i++) {
     const x = -2.42 + i * 2.28,
       z = 1.13;
@@ -460,6 +472,7 @@ export function buildTown() {
   // The Kona shore opens onto its own marina and Makalei putting green.
   block(-2, 1, water);
   yards.sailing();
+  kamakahonu(m);
   form("box", -2.35, 0.16, 0, 2.9, 0.25, 7.6, "#e1c693");
   form("box", -0.19, 0.24, -2.5, 3.25, 0.17, 0.61, wood);
   for (let j = 0; j < 9; j++) form("box", 0.58, 0.23, -2.42 + j * 0.52, 0.63, 0.15, 0.49, "#b69265");
@@ -657,9 +670,8 @@ export function buildTown() {
   for (const x of [-4.75, -4.3, -3.86, 3.86, 4.3, 4.75]) form("box", x, 0.12, 1.37, 0.13, 0.09, 0.8, wood);
   for (const z of [1.15, 1.62])
     for (const x of [-4.56, 4.56]) form("box", x, 0.21, z, 1.45, 0.08, 0.07, slate);
-  n.bench(0, 3.71);
-  n.cycle(2.38, 3.6);
-  n.kiosk(-3.77, 3.57, "BILLETS");
+  chapelBridge(m);
+  n.kiosk(-4.52, 2.97, "BILLETS");
   n.pedestrian(-1.62, 2.81);
 
   block(2, 0, moss);
@@ -745,18 +757,17 @@ export function buildTown() {
 
   block(-1, 1, water);
   yards.bindery();
-  form("box", 0, 0.15, -1.44, 7.64, 0.26, 4.76, "#c9b99c");
-  for (let i = 0; i < 5; i++) {
-    const x = -2.9 + i * 1.44;
+  cite(m);
+  for (const x of [-3.06, -1.67, 1.67, 3.06]) {
     form("box", x, 0.63, 0.62, 1.18, 0.65, 0.53, "#517f6f");
     form("box", x, 1.19, 0.84, 1.21, 0.56, 0.07, "#5e8874", lot, -0.4);
     for (let j = 0; j < 7; j++)
       form("box", x - 0.47 + j * 0.15, 1, 0.59, 0.123, 0.21, 0.21, [cream, brick, wood][j % 3], lot, -0.28);
   }
-  tree(-2.96, -2.54, 2.66);
-  tree(2.83, -2.53, 2.37);
+  tree(-2.96, -1.91, 2.66, "#839866", "deciduous", 0.28);
+  tree(2.83, -1.97, 2.37, "#839866", "deciduous", 0.28);
   boat(0.16, 2.31, "#e4b376").rotation.y = 1.45;
-  person(-2.22, -0.28, 1.52, -0.28, "#7b93a1", "photographer", 4, 0.29);
+  person(-2.22, 0.075, 1.52, 0.075, "#7b93a1", "photographer", 4, 0.29);
 
   form("setts", 0, 0.16, -4.53, 10.55, 0.24, 1.6, "#cdc0ab");
   n.shop(-3.46, -4.44, 2.83, 2.33, "#e5cead", slate, "ESTAMPE");
@@ -767,49 +778,43 @@ export function buildTown() {
   person(-2.91, 4.46, 1.9, 4.46, "#7e9879", "photographer", 3, 0.31);
 
   // Street traffic travels across district boundaries on the shared roads.
-  m.place(0, 0);
-  function car(x: number, z: number, phase: number, kind: Vehicle, color: string) {
+  function car(blockX: number, blockZ: number, phase: number, kind: Vehicle, color: string) {
+    m.place(blockX, blockZ, 2);
+    const x = roadCenterX;
     // Let the lowest tread facets meet the pavement over a small contact patch.
-    const { body: g, roll } = vehicle(m, kind, x, roadHeight - 0.004, z, color);
+    const { body: g, roll } = vehicle(m, kind, x, roadHeight - 0.004, 0, color);
     g.userData.moving = true;
     // The vineyard estate pulls up opposite the footpath for a passenger.
     const door = g.getObjectByName("estateDoor");
     const boarding = Boolean(door);
-    x += roadCenterX;
     const stopX = 1.82 - roadCenterX;
-    const stopZ = z + curbDepth / 2 + 0.61;
+    const stopZ = curbDepth / 2 + 0.61;
     const radius = 1.18;
     const halfX = (curbWidth + laneWidth) / 2, halfZ = (curbDepth + boulevardLane) / 2;
-    const southStraight = 2 * (halfX - radius);
-    const stopPhase = (stopX + southStraight / 2) / (southStraight + Math.PI * radius / 2);
+    const loop = blockLoop(halfX, halfZ, radius);
+    const stopPhase = (stopX + halfX - radius) / loop.length;
+    // Keep the designed starting positions, then drive at constant road speed.
+    const start = (Math.floor(phase / 2) * loop.length / 2
+      + (phase % 2 < 1 ? phase % 1 * loop.south : loop.south + phase % 1 * loop.east)) / loop.length;
     const lapSeconds = 4 / 0.048;
     // The passenger crosses the curb after the estate stops, settles into the rear seat,
     // then steps back out on the next visit. Both use the same stop clock.
     const stopClock = (t: number) => (t + 5) % (lapSeconds + 10);
-    function roadPose(lap: number) {
-      const side = Math.floor(lap);
-      const angle = (side * Math.PI) / 2,
-        along = lap - side,
-        halfAlong = side % 2 ? halfZ : halfX,
-        halfAcross = side % 2 ? halfX : halfZ;
-      const straight = 2 * (halfAlong - radius);
-      const distance = along * (straight + Math.PI * radius / 2);
-      const turn = Math.max(0, distance - straight) / radius;
-      const u = Math.min(distance, straight) - straight / 2 + Math.sin(turn) * radius;
-      const pullIn = boarding && side === 0 ? 1 - ease(Math.abs(u - stopX) / 1.8) : 0;
-      const v = halfAcross - radius + Math.cos(turn) * radius - (halfZ + z - stopZ) * pullIn;
+    function roadPose(laps: number) {
+      const { x: u, z: v, heading } = loop.at(laps * loop.length);
       const approach = Math.min(1, Math.abs(u - stopX) / 1.8);
-      const slope = (halfZ + z - stopZ) * Math.sign(u - stopX) * 6 * approach * (1 - approach) / 1.8;
-      return [x + u * Math.cos(angle) + v * Math.sin(angle), roadHeight - 0.004,
-        z - u * Math.sin(angle) + v * Math.cos(angle), angle + turn - (pullIn ? Math.atan(slope) : 0)] as const;
+      const pullIn = boarding && heading === 0 ? 1 - ease(approach) : 0;
+      const slope = (halfZ - stopZ) * Math.sign(u - stopX) * 6 * approach * (1 - approach) / 1.8;
+      return [x + u, roadHeight - 0.004, v - (halfZ - stopZ) * pullIn,
+        heading - (pullIn ? Math.atan(slope) : 0)] as const;
     }
-    const distance = lapDistance(lap => roadPose((lap * 4) % 4));
+    const distance = boarding ? lapDistance(roadPose) : (lap: number) => lap * loop.length;
     m.choreographies.push(t => {
       const clock = stopClock(t);
       const laps = boarding
-        ? Math.floor((t + 5) / (lapSeconds + 10)) + stopPhase / 4 + travel((clock - 10) / lapSeconds, 0.025)
-        : (t * 0.048 + phase) / 4;
-      const [px, py, pz, heading] = roadPose((laps % 1) * 4);
+        ? Math.floor((t + 5) / (lapSeconds + 10)) + stopPhase + travel((clock - 10) / lapSeconds, 0.025)
+        : start + t / lapSeconds;
+      const [px, py, pz, heading] = roadPose(laps % 1);
       g.position.set(px, py, pz);
       g.rotation.y = heading;
       roll(distance(laps), Math.floor(laps) * 2 * Math.PI + heading);
@@ -857,7 +862,6 @@ export function buildTown() {
   m.place(-pitch, 0);
   person(5.0, 2.3, 9.1, 2.5, "#8a6f9e", "shopper", 7);
   person(9.2, 1.4, 5.9, 1.2, "#c58a4e", "commuter", 2);
-  m.place(0, 0);
   for (const [i, { col, row }] of city.entries()) {
     car(col * pitch, row * rowPitch, (i * 1.37) % 4, kinds[i % kinds.length], tints[i % tints.length]);
     car(col * pitch, row * rowPitch, (i * 1.37 + 2) % 4, kinds[(i + 2) % kinds.length], tints[(i + 3) % tints.length]);
