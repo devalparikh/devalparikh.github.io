@@ -14,6 +14,7 @@ import { eiffelTower, georgetownLock, lincolnMemorial, bartholdiFountain, piazza
 import { makaleiCart, konaCoast, oceanCourse } from "./kona";
 import { courtyards } from "./courtyards";
 import { neighborhood } from "./neighborhood";
+import { infill } from "./infill";
 
 const curbDepth = 10.78;
 const courtyardWidth = 4.4;
@@ -43,9 +44,11 @@ export function buildTown() {
   const n = neighborhood(m, street);
   const yards = courtyards(m, street, n);
   const footprints: [number, number][] = [];
+  const districts: [number, number][] = [];
   let lot = m.root;
   function block(col: number, row: number, surface: string) {
     footprints.push([col * pitch + roadCenterX, row * rowPitch]);
+    districts.push([col, row]);
     lot = m.place(col * pitch, row * rowPitch);
     form("box", roadCenterX, roadHeight - 0.12, 0, pitch, 0.24, rowPitch, "#ded8cb");
     form("box", roadCenterX, -0.07, 0, curbWidth, 0.24, curbDepth, cream);
@@ -839,6 +842,26 @@ export function buildTown() {
   car(0, -2 * rowPitch, 3.3, "estate", "#6499a6");
   car(0, rowPitch, 0.54, "carrera", "#809eab");
   car(-2 * pitch, 0, 0.57, "jeep", "#333a3c");
+  // More traffic circles the studio's own block and its neighbours.
+  car(-pitch, 0, 2.2, "carrera", "#c9a46a");
+  car(-pitch, 0, 0.3, "tesla", "#9fb3a6");
+  car(0, -rowPitch, 1.7, "carrera", "#d9cfb8");
+  car(-pitch, -rowPitch, 3.1, "jeep", "#6b7f73");
+  car(-pitch, rowPitch, 2.6, "ferrari", "#e0b34f");
+
+  // The districts sit inside a continuous town: terraces, sea and forest.
+  const { city } = infill(m, { pitch, rowPitch, curbWidth, curbDepth, roadCenterX, roadHeight, laneWidth, boulevardLane }, districts);
+  const tints = ["#bf5445", "#e3e3da", "#527f7c", "#dfae54", "#657d89", "#333a3c"];
+  const kinds: Vehicle[] = ["tesla", "jeep", "carrera", "ferrari"];
+  // Shoppers stroll the print yard between the stalls and the towpath.
+  m.place(-pitch, 0);
+  person(5.0, 2.3, 9.1, 2.5, "#8a6f9e", "shopper", 7);
+  person(9.2, 1.4, 5.9, 1.2, "#c58a4e", "commuter", 2);
+  m.place(0, 0);
+  for (const [i, { col, row }] of city.entries()) {
+    car(col * pitch, row * rowPitch, (i * 1.37) % 4, kinds[i % kinds.length], tints[i % tints.length]);
+    car(col * pitch, row * rowPitch, (i * 1.37 + 2) % 4, kinds[(i + 2) % kinds.length], tints[(i + 3) % tints.length]);
+  }
   m.finish();
   return { ...m, footprints };
 }

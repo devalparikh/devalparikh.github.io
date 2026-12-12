@@ -36,11 +36,24 @@ export function model() {
     pool: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     box: new T.BoxGeometry(1, 1, 1),
     leaf: new T.IcosahedronGeometry(0.53, 1),
+    // Distant infill foliage and windows: a faceted crown and a single quad.
+    canopy: new T.IcosahedronGeometry(0.53, 0),
+    pane: new T.PlaneGeometry(1, 1),
+    post: new T.CylinderGeometry(0.5, 0.5, 1, 6),
     bead: new T.SphereGeometry(0.5, 8, 6),
     round: new T.SphereGeometry(0.5, 14, 10),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     cone: new T.ConeGeometry(0.5, 1, 12),
     spire: inkCreases(new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4)),
+  };
+  // Static scenery that looks like a batch with moving members gets its own
+  // instanced mesh. A batch with any moving part re-uploads every matrix each
+  // frame, so the infill city and rooftop clutter stay out of those buffers.
+  const aliases: Record<string, keyof typeof shapes | Surface> = {
+    fillBox: "box", fillMasonry: "masonry", fillSlate: "slate", fillSetts: "setts",
+    fillMeadow: "meadow", fillLagoon: "lagoon", fillSpruce: "spruce",
+    fillDrum: "post", fillRound: "round", fillGable: "gable", fillMansard: "mansard",
+    fillCone: "cone", fillOctagon: "octagon", fillSpire: "octagonalRoof", fillHull: "hull",
   };
   // At map scale a head or lantern is only a few pixels wide. Share simpler
   // profiles for those batches, keeping their original silhouettes up close.
@@ -171,9 +184,9 @@ export function model() {
     ["pool", pool], ["round-bulb", bulb], ["box-bulb", bulb],
     ["box-floodlit", illustratedMaterial(true, undefined, false, false, true)],
     ["drum-floodlit", illustratedMaterial(false, undefined, false, false, true)],
-    ["box", ruled], ["leaf", leafPaint], ["hull", thinPaint], ["frond", thinPaint], ["parasolPanel", thinPaint],
+    ["box", ruled], ["leaf", leafPaint], ["canopy", leafPaint], ["pane", ruled], ["hull", thinPaint], ["frond", thinPaint], ["parasolPanel", thinPaint],
   ]);
-  const lit = new T.MeshStandardMaterial({ color: "#8eafb0", emissive: "#ffae4c", emissiveIntensity: 0 });
+  const lit = new T.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffae4c", emissiveIntensity: 0 });
   const glazing = new T.MeshStandardMaterial({
     color: "#b8d9cf",
     transparent: true,
@@ -206,7 +219,7 @@ export function model() {
     return g;
   }
   function form(
-    shape: keyof typeof shapes | Surface,
+    shape: keyof typeof shapes | Surface | keyof typeof aliases,
     x: number,
     y: number,
     z: number,
@@ -222,11 +235,12 @@ export function model() {
     // Finger joints, fruit and facial features occupy only a few pixels even in
     // the close-up. Reserve the smooth sphere profile for larger silhouettes.
     if (shape === "round" && typeof color === "string" && color !== "bulb" && Math.max(w, h, d) <= 0.22) shape = "bead";
-    const geometry = shape in shapes ? shapes[shape as keyof typeof shapes] : shapes.box;
-    if (!(shape in shapes) && !finishes.has(shape)) {
-      const material = illustratedMaterial(true, shape as Surface);
+    const look = aliases[shape] ?? shape;
+    const geometry = look in shapes ? shapes[look as keyof typeof shapes] : shapes.box;
+    if (!(look in shapes) && !finishes.has(look)) {
+      const material = illustratedMaterial(true, look as Surface);
       papers.push(material);
-      finishes.set(shape, material);
+      finishes.set(look, material);
     }
     let batch = batches.get(parent);
     if (!batch) batches.set(parent, (batch = new Map()));
@@ -234,6 +248,10 @@ export function model() {
     const fixture = color === "bulb";
     const glazed = color === "glazing";
     const key = shape + (typeof color === "object" ? "-floodlit" : fixture ? "-bulb" : glow ? "-lit" : glazed ? "-glazed" : "");
+    if (look !== shape && !finishes.has(key)) {
+      const finish = finishes.get(key.replace(shape, look));
+      if (finish) finishes.set(key, finish);
+    }
     let parts = batch.get(key);
     if (!parts) batch.set(key, (parts = { geometry, glow, glazed, transforms: [], colors: [] }));
     temp.position.set(x, y, z);
@@ -241,7 +259,9 @@ export function model() {
     temp.rotation.set(rx, ry, rz);
     temp.updateMatrix();
     parts.transforms.push(temp.matrix.clone());
-    parts.colors.push(new T.Color(typeof color === "object" ? color.floodlit : glow || glazed || fixture ? "white" : color));
+    // Most panes hold the sky; roughly one in five shows a lamp-lit room.
+    const pane = glow ? (Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453) % 1 < 0.21 ? "#f4cf96" : "#8eafb0") : "";
+    parts.colors.push(new T.Color(typeof color === "object" ? color.floodlit : glow ? pane : glazed || fixture ? "white" : color));
   }
   function beam(a: number[], b: number[], width: number, color: Pigment, parent = origin) {
     const start = new T.Vector3(...a),
@@ -361,6 +381,18 @@ export function model() {
       }
     }
     batches.clear();
+    // Static groups are now baked into instance buffers and draw nothing
+    // themselves. Detach them so the per-frame matrix walk in sync() only
+    // visits what moves, plus any plain meshes such as signs and ground.
+    const keep = (node: T.Object3D): boolean => {
+      let needed = Boolean(node.userData.moving) || !(node instanceof T.Group);
+      for (const child of [...node.children]) {
+        if (keep(child)) needed = true;
+        else node.remove(child);
+      }
+      return needed;
+    };
+    for (const child of [...root.children]) if (!keep(child)) root.remove(child);
   }
   const onDispose: (() => void)[] = [];
   function dispose() {

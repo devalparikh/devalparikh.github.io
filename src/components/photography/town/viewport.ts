@@ -34,6 +34,9 @@ export function mountTown(canvas: HTMLCanvasElement) {
   canvas.addEventListener("wheel", pageWheel, { capture: true, passive: true });
   const angle = new T.Vector3(38, 34, 40);
   const studioAngle = new T.Vector3(26, 30, 47);
+  // Landscape heroes aim a little north of the studio, so the terraces rise
+  // behind it while the sign stays mid-frame. Portrait heroes are too narrow
+  // for that and aim at the studio itself (see resize).
   const center = new T.Vector3(studioView.x, studioView.y, studioView.z);
   let touring = true,
     expanded = false,
@@ -164,13 +167,21 @@ export function mountTown(canvas: HTMLCanvasElement) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     const aspect = w / h;
-    const span = expanded ? Math.max(extent.y, extent.x / aspect) * 1.07 : Math.max(10.2, 9.1 / aspect);
-    controls.maxZoom = expanded ? Math.max(8, span / 3) : 4;
+    // The hero opens on the studio in its neighbourhood rather than on the
+    // shop row alone: pulled back so the streets and skyline around it fill
+    // the frame. Portrait screens pull back less to keep the sign legible.
+    const pullBack = aspect < 1 ? 1.75 : 2;
+    center.z = studioView.z - (aspect < 1 ? 0 : 4.5);
+    const span = expanded ? Math.max(extent.y, extent.x / aspect) * 1.07 : Math.max(10.2, 9.1 / aspect) * pullBack;
+    // The closest zoom still reaches the old close-up and a little beyond.
+    controls.maxZoom = expanded ? Math.max(8, span / 3) : 4 * pullBack;
     camera.top = span / 2;
     camera.bottom = -span / 2;
     camera.right = (span * w) / h / 2;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
+    // Until the visitor takes the camera, keep it on the aim for this shape.
+    if (!expanded && touring) home();
     invalidate();
   }
   const size = new ResizeObserver(resize);
