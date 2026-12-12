@@ -1,49 +1,38 @@
 "use client";
 
-import Link from "next/link";
-import type { Route } from "next";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { FilterTabs } from "@/components/collection/FilterTabs";
-import { RowActions, RowLead } from "@/components/collection/RowContent";
 import { Reveal } from "@/components/primitives/Reveal";
-import { ALL_FILTER, filterEntries, type Entry, type Filter } from "@/content/types";
+import { ALL_FILTER, type Filter } from "@/content/types";
 import { bookGeometry } from "@/lib/book-geometry";
 import { playInterfaceSound } from "@/lib/interface-sound";
 import { getPreviewMotionServerSnapshot, getPreviewMotionSnapshot, subscribeToPreviewMotion } from "@/lib/shelf-motion";
 import type { PreviewSource } from "@/lib/shelf-preview";
-import { formatWordCount } from "@/lib/word-count";
-import { BookCover, type CoverPost } from "./BookCover";
+import { BookLink, BookMeta, ReadLink, type PreviewBook } from "./BookLink";
+import { BookCover } from "./BookCover";
 import { FloorLamp, OliveTree, ShelfDecor, type ShelfDecorKind } from "./ShelfDecor";
 import { ShelfPreviewCard, usePreviewLayout } from "./ShelfPreviewCard";
 import { ShelfStage, useShelfRows } from "./ShelfStage";
 import "./bookshelf.css";
 
-export interface ShelfItem extends CoverPost {
-  title: string;
-  summary: string;
-  dateTime: string;
-  dateLabel: string;
+export interface ShelfItem extends PreviewBook {
+  words?: number;
   categories: string[];
 }
 
 interface BookshelfProps {
   books: ShelfItem[];
   filters: Filter[];
-  elsewhere: Entry[];
-  elsewhereTitle: string;
 }
 
 /** A hover has to settle this long before the loop starts - passing over a book does nothing. */
 const HOVER_INTENT_MS = 320;
 
-const href = (slug: string) => `/writing/${slug}/` as Route;
-
 /**
  * Styled objects between the books, keyed by how many books precede them, so
  * the shelves read as a furnished room whatever the filter leaves standing.
  */
-const DECOR_AFTER: Record<number, ShelfDecorKind[]> = { 2: ["vase"], 5: ["stack"] };
-const DECOR_END: ShelfDecorKind[] = ["bonsai", "print"];
+const DECOR_AFTER: Record<number, ShelfDecorKind[]> = { 2: ["vase"], 5: ["stack"], 7: ["print"] };
 
 function DecorSlot({ kind }: { kind: ShelfDecorKind }) {
   return (
@@ -65,7 +54,7 @@ function DecorSlot({ kind }: { kind: ShelfDecorKind }) {
  * edge (ShelfPreviewCard.tsx). With nothing selected the shelf carries no
  * text at all - it speaks for itself.
  */
-export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: BookshelfProps) {
+export function Bookshelf({ books, filters }: BookshelfProps) {
   const [filterId, setFilterId] = useState(ALL_FILTER.id);
   const motion = useSyncExternalStore(subscribeToPreviewMotion, getPreviewMotionSnapshot, getPreviewMotionServerSnapshot);
 
@@ -88,7 +77,6 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const visible = books.filter((book) => filterId === ALL_FILTER.id || book.categories.includes(filterId));
-  const external = filterEntries(elsewhere, filterId);
   const shown = books.find((book) => book.slug === active) ?? null;
   const rows = useShelfRows(listRef, visible.map((book) => book.slug).join());
 
@@ -186,10 +174,11 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                 {visible.length === 0 ? (
                   <p className="shelf-empty">No books on this shelf yet.</p>
                 ) : (
-                  <ul ref={listRef} className="shelf-books" data-stage={rows ? "3d" : "flat"}>
+                  <ul ref={listRef} className="shelf-books" data-stage={rows ? "3d" : "flat"} data-odd={visible.length % 2 === 1}>
                     {rows && <ShelfStage rows={rows} active={active} />}
                     {visible.map((book, index) => {
-                      const geometry = bookGeometry(book.words);
+                      // Without local prose to count, use the slimmest binding.
+                      const geometry = bookGeometry(book.words ?? 0);
                       const style = {
                         "--thick": `${geometry.thickness}px`,
                         "--g": `var(--cover-${book.cover.ground})`,
@@ -199,12 +188,12 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                       const isActive = active === book.slug;
                       return [
                         <li key={book.slug} className="shelf-slot" data-slug={book.slug} style={style}>
-                          <Link
-                            href={href(book.slug)}
+                          <BookLink
+                            book={book}
                             className="book"
                             data-active={isActive}
                             data-armed={armed === book.slug}
-                            aria-label={`${book.title}. ${formatWordCount(book.words)}, ${book.dateLabel}.`}
+                            aria-label={`${book.title}. ${book.detail}, ${book.dateLabel}.${book.externalHref ? " Opens in a new tab." : ""}`}
                             onPointerDown={(event) => {
                               lastPointer.current = event.pointerType;
                             }}
@@ -234,7 +223,8 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                               setArmed((current) => (current === book.slug ? null : current));
                             }}
                             onClick={(event) => {
-                              if (lastPointer.current === "touch" && armed !== book.slug) {
+                              // Keyboard and assistive clicks have no tap count, even after touch.
+                              if (event.detail !== 0 && lastPointer.current === "touch" && armed !== book.slug) {
                                 // First tap previews and shows the caption; the second opens.
                                 event.preventDefault();
                                 setArmed(book.slug);
@@ -247,7 +237,7 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                           >
                             <span className="book-object">
                               <span className="book-front">
-                                <BookCover post={book} playing={playing === book.slug} />
+                                <BookCover post={book} playing={motion && playing === book.slug} />
                               </span>
                               <span className="book-spine" aria-hidden="true">
                                 <span className="book-spine-issue">{String(book.issue).padStart(2, "0")}</span>
@@ -255,14 +245,12 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                                 <span className="book-spine-mark">DP</span>
                               </span>
                             </span>
-                          </Link>
+                          </BookLink>
                         </li>,
                         ...(DECOR_AFTER[index + 1] ?? []).map((kind) => <DecorSlot key={kind} kind={kind} />),
                       ];
                     })}
-                    {DECOR_END.map((kind) => (
-                      <DecorSlot key={kind} kind={kind} />
-                    ))}
+                    <DecorSlot kind="bonsai" />
                   </ul>
                 )}
               </div>
@@ -281,16 +269,10 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
                   <BookCover post={shown} />
                 </div>
                 <div className="min-w-0">
-                  <p className="shelf-caption-meta">
-                    <time dateTime={shown.dateTime}>{shown.dateLabel}</time> · {formatWordCount(shown.words)}
-                  </p>
+                  <BookMeta book={shown} />
                   <p className="shelf-caption-title">{shown.title}</p>
                   <p className="shelf-caption-summary">{shown.summary}</p>
-                  {armed === shown.slug && (
-                    <Link href={href(shown.slug)} className="shelf-caption-open" onClick={() => playInterfaceSound("tap")}>
-                      Read the article <span aria-hidden="true">→</span>
-                    </Link>
-                  )}
+                  {armed === shown.slug && <ReadLink book={shown} className="shelf-caption-open" />}
                 </div>
               </>
             )}
@@ -301,39 +283,13 @@ export function Bookshelf({ books, filters, elsewhere, elsewhereTitle }: Bookshe
       {cardBook && (
         <ShelfPreviewCard
           book={cardBook}
-          href={href(cardBook.slug)}
+          motion={motion}
           open={overlay}
           layout={layout}
           interactive={cardSource !== "hover"}
           onClose={dismiss}
           cardRef={cardRef}
         />
-      )}
-
-      {external.length > 0 && (
-        <Reveal onScroll className="mt-14">
-          <section aria-labelledby="writing-elsewhere">
-          <h2 id="writing-elsewhere" className="kicker">
-            {elsewhereTitle}
-          </h2>
-          <div className="row-list mt-3" data-collection="writing">
-            {external.map((entry) => (
-              <div key={entry.id} className="row">
-                <a
-                  href={entry.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => playInterfaceSound("tap")}
-                  className="row-trigger"
-                >
-                  <RowLead entry={entry} affordance="external" />
-                </a>
-                <RowActions entry={entry} />
-              </div>
-            ))}
-          </div>
-          </section>
-        </Reveal>
       )}
     </>
   );

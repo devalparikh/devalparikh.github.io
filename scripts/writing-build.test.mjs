@@ -53,12 +53,34 @@ test("the Jev demos fall back to the live post instead of calling /api", () => {
   assert.match(page, /https:\/\/deval-blog\.vercel\.app\/blog\/tech\/building-with-jev\/#demo-clipboard/);
 });
 
-test("the shelf links every cover to its in-site post", () => {
+test("the shelf keeps every in-site post linked locally", () => {
   const page = html("writing/index.html");
   assert.match(page, /<link rel="canonical" href="https:\/\/devalparikh\.me\/writing\/"/);
   assert.match(page, /<meta property="og:url" content="https:\/\/devalparikh\.me\/writing\/"/);
   for (const { slug } of posts) assert.match(page, new RegExp(`href="/writing/${slug}/"`));
-  assert.match(page, /rolodex\.dev/);
+});
+
+test("outbound articles appear once as books with labelled new-tab links and no local page", () => {
+  const page = html("writing/index.html");
+  assert.doesNotMatch(page, /writing-elsewhere|Published elsewhere/);
+  const links = [...page.matchAll(/<a [^>]*class="book"[^>]*>.*?<\/a>/gs)].map(([link]) => link);
+  const outbound = [
+    ["graphrag-architecture", "Rolodex", "https://rolodex.dev/blog/custom-graphrag-architecture"],
+    ["visualizing-backpropagation", "Towards Data Science", "https://towardsdatascience.com/visualizing-backpropagation-in-neural-network-training-2647f5977fdb"],
+    ["realtime-nlp-chat", "Towards Data Science", "https://towardsdatascience.com/building-a-real-time-chat-application-with-nlp-super-powers-ce800e19cb2b"],
+  ];
+  assert.equal(links.length, posts.length + outbound.length);
+  for (const [slug, publisher, url] of outbound) {
+    const matches = links.filter((link) => link.includes(`data-cover="${slug}"`));
+    assert.equal(matches.length, 1, slug);
+    const [link] = matches;
+    assert.ok(link.includes(`href="${url}"`), slug);
+    assert.match(link, /target="_blank"/);
+    assert.match(link, /rel="noopener noreferrer"/);
+    assert.match(link, new RegExp(`aria-label="[^"]*${publisher}[^"]*Opens in a new tab`));
+    assert.match(link, /class="cover-svg"/);
+    assert.ok(!existsSync(new URL(`writing/${slug}/index.html`, out)));
+  }
 });
 
 

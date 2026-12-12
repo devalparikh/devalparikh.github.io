@@ -6,8 +6,7 @@ import { ALL_FILTER, type Collection, type Entry, type Filter } from "./types";
  * /writing is the canonical home for the posts imported from deval-blog
  * (`src/content/blog`, refreshed with `npm run sync:blog`) and the few
  * maintained here (`src/content/posts`). Each one sits on
- * the shelf as a code-built cover; a few pieces published elsewhere stay as
- * outbound links in a small group below it.
+ * the shelf alongside pieces that link out to their original publishers.
  */
 
 /**
@@ -49,11 +48,19 @@ export interface CoverDesign {
 }
 
 export interface ShelfBook {
-  /** deval-blog MDX filename, and the /writing/<slug>/ URL. */
+  /** Cover key. For on-site articles this is also the MDX filename. */
   slug: string;
   /** Filter keys - must match a `Filter.id` below. */
   categories: string[];
   cover: CoverDesign;
+  /** Outbound articles have no local MDX or /writing/<slug>/ route. */
+  external?: {
+    title: string;
+    summary: string;
+    date: string;
+    publisher: string;
+    href: string;
+  };
 }
 
 const filters: Filter[] = [
@@ -168,35 +175,65 @@ export const shelf: ShelfBook[] = [
       label: "Robotics",
     },
   },
-];
-
-/** Pieces published elsewhere. They stay outbound links. */
-export const elsewhere: Entry[] = [
   {
-    id: "graphrag-architecture",
-    title: "Building a 6x Faster GraphRAG: Typed Graphs, FAISS, and Two-Phase Retrieval",
-    badge: "Rolodex",
-    summary:
-      "A custom GraphRAG system optimized for structured data like GitHub repos, achieving ~6x faster indexing with typed entity schemas and two-phase retrieval.",
+    slug: "graphrag-architecture",
     categories: ["ai"],
-    href: "https://rolodex.dev/blog/custom-graphrag-architecture",
+    external: {
+      title: "Building a 6x Faster GraphRAG: Typed Graphs, FAISS, and Two-Phase Retrieval",
+      publisher: "Rolodex",
+      date: "2025-03",
+      summary: "Faster indexing for GitHub repos with typed graphs.",
+      href: "https://rolodex.dev/blog/custom-graphrag-architecture",
+    },
+    cover: {
+      title: ["6× faster", "GraphRAG"],
+      subtitle: "Typed graphs and two-phase retrieval",
+      ground: "ink",
+      text: "paper",
+      inks: ["lime", "paper"],
+      headline: "top",
+      label: "Retrieval",
+    },
   },
   {
-    id: "visualizing-backpropagation",
-    title: "Visualizing Backpropagation in Neural Network Training at Any Scale",
-    badge: "Towards Data Science",
-    summary: "Using HiPlot to generate parallel coordinate plots to visualize deep learning model training.",
+    slug: "visualizing-backpropagation",
     categories: ["ai"],
-    href: "https://towardsdatascience.com/visualizing-backpropagation-in-neural-network-training-2647f5977fdb",
+    external: {
+      title: "Visualizing Backpropagation in Neural Network Training at Any Scale",
+      publisher: "Towards Data Science",
+      date: "2022-01-14",
+      summary: "Tracking loss and error across epochs in HiPlot.",
+      href: "https://towardsdatascience.com/visualizing-backpropagation-in-neural-network-training-2647f5977fdb",
+    },
+    cover: {
+      title: ["Visualizing", "backprop"],
+      subtitle: "Neural network training in HiPlot",
+      ground: "paper",
+      text: "ink",
+      inks: ["cobalt", "ember"],
+      headline: "bottom",
+      label: "Training",
+    },
   },
   {
-    id: "realtime-nlp-chat",
-    title: "Building a Real Time Chat Application with NLP Capabilities",
-    badge: "Towards Data Science",
-    summary:
-      "A chat app with sentiment analysis and tone detection using TensorFlow JS Deep Learning API, IBM Cloud, Node.JS, Web Sockets, and React.",
+    slug: "realtime-nlp-chat",
     categories: ["fullstack", "ai"],
-    href: "https://towardsdatascience.com/building-a-real-time-chat-application-with-nlp-super-powers-ce800e19cb2b",
+    external: {
+      title: "Building a Real Time Chat Application with NLP Capabilities",
+      publisher: "Towards Data Science",
+      date: "2021-06-01",
+      summary: "Reading the tone of a message as it arrives.",
+      href: "https://towardsdatascience.com/building-a-real-time-chat-application-with-nlp-super-powers-ce800e19cb2b",
+    },
+    cover: {
+      title: ["Real-time", "chat"],
+      subtitle: "Reading tone and sentiment with NLP",
+      ground: "oxblood",
+      text: "paper",
+      inks: ["paper", "saffron"],
+      headline: "top",
+      label: "Language",
+    },
   },
 ];
 
@@ -205,7 +242,7 @@ const postsBySlug = new Map([...snapshot.posts, ...localPosts].map((post) => [po
 /** Shelf books newest first, as plain rows - for the home page and site search. */
 const bookEntries: Entry[] = shelf
   .map((book) => {
-    const post = postsBySlug.get(book.slug);
+    const post = book.external ?? postsBySlug.get(book.slug);
     if (!post) throw new Error(`Shelf book "${book.slug}" is not in the deval-blog snapshot or src/content/posts. Run npm run sync:blog -- --add tech/${book.slug}.`);
     return { book, post };
   })
@@ -215,7 +252,8 @@ const bookEntries: Entry[] = shelf
     title: post.title,
     summary: post.summary,
     categories: book.categories,
-    href: `/writing/${book.slug}/`,
+    badge: book.external?.publisher,
+    href: book.external?.href ?? `/writing/${book.slug}/`,
   }));
 
 export const writing: Collection = {
@@ -223,7 +261,5 @@ export const writing: Collection = {
   title: "Writing",
   description: "Explainers on models, agents, and the systems around them.",
   filters,
-  entries: [...bookEntries, ...elsewhere],
+  entries: bookEntries,
 };
-
-export const elsewhereTitle = "Published elsewhere";

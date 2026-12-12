@@ -335,12 +335,37 @@
 @keyframes vla-elbow { 0%, 100% { transform: rotate(-110deg); } 33.33% { transform: rotate(-60deg); } 66.67% { transform: rotate(110deg); } }
 @keyframes vla-cup { 0%, 100% { transform: rotate(130deg); } 33.33% { transform: rotate(50deg); } 66.67% { transform: rotate(-125deg); } }
 
+/* Follow a graph, trace an epoch backwards, and read the tone of a reply. */
+.cover[data-playing="true"] .gr-lens { animation: gr-search 3.8s infinite ease-in-out; }
+@keyframes gr-search {
+  0%, 85%, 100% { transform: none; }
+  25%, 35% { transform: translate(-22px, 9px); }
+  60%, 70% { transform: translate(14px, -10px); }
+}
+
+.cover[data-playing="true"] .bp-trace { animation: bp-trace 3s infinite; }
+@keyframes bp-trace {
+  0%, 75%, 100% { stroke-dashoffset: 0; }
+  22%, 30% { stroke-dashoffset: -100; }
+}
+
+.cover[data-playing="true"] .chat-dot { animation: chat-type 3s infinite; }
+.cover[data-playing="true"] .chat-tone { animation: chat-reply 3s infinite; }
+@keyframes chat-type {
+  0%, 24%, 100% { transform: none; }
+  12% { transform: translateY(-9px); }
+}
+@keyframes chat-reply {
+  0%, 35%, 62%, 100% { transform: none; }
+  48% { transform: scale(1.09) rotate(-5deg); }
+}
+
 /* ==========================================================================
    Shelf
    ========================================================================== */
 
 .shelf {
-  --cover-w: clamp(108px, 25vw, 168px);
+  --cover-w: clamp(min(108px, 50vw - 68px), 25vw, 168px);
   --cover-h: calc(var(--cover-w) * 1.5);
   --gap: clamp(14px, 2.6vw, 28px);
   /* Shelf thickness, and how much of its top shows in the flat first paint
@@ -655,14 +680,16 @@
 .shelf .d-frame-edge { stroke: black; opacity: 0.25; }
 .shelf .d-shade-stroke { stroke: black; opacity: 0.2; }
 
-/* Phones keep the vase and the bonsai; four objects make the case
-   too tall to scan. */
+/* Pair the last book with the bonsai. Skip the vase for odd counts so
+   the bonsai doesn't get a plank to itself on two-column phones. */
 @media (max-width: 639px) {
+  .shelf-books[data-odd="true"] .shelf-decor[data-kind="vase"],
   .shelf-decor:is([data-kind="stack"], [data-kind="print"]) {
     display: none;
   }
 
   .shelf-books {
+    justify-content: center;
     padding-inline: 8px;
   }
 }
@@ -797,6 +824,7 @@
 }
 
 .shelf-caption-meta {
+  text-wrap: balance;
   color: var(--color-neutral-content);
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -838,8 +866,7 @@
 /* ---- The preview card (ShelfPreviewCard.tsx) ---------------------------
 
    The caption, lifted onto the screen when the real one is out of view. It
-   rises from the bottom edge like a book drawn off the shelf - the wood lip
-   along its top is the plank it came from - and sinks back when dismissed.
+   comes into focus as it rises and sinks back when dismissed.
    A short delay on the way out lets a pointer cross the gap between two
    books without the card dropping and rising again. */
 
@@ -877,10 +904,12 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  filter: blur(4px);
   transform: translateY(18px) scale(0.985);
   transform-origin: 50% 100%;
   transition:
     opacity 200ms var(--ease-out-quint) 90ms,
+    filter 180ms linear 90ms,
     transform 260ms var(--ease-out-quint) 90ms,
     visibility 0s linear 350ms;
 }
@@ -894,11 +923,13 @@
 
 .shelf-card[data-open="true"] {
   opacity: 1;
+  filter: none;
   visibility: visible;
   pointer-events: auto;
   transform: none;
   transition:
     opacity 260ms var(--ease-out-quint),
+    filter 200ms ease-out,
     transform 420ms var(--ease-out-quint),
     visibility 0s;
 }
@@ -910,13 +941,6 @@
   align-items: center;
   padding-right: 16px;
   pointer-events: none !important;
-}
-
-.shelf-card-lip {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, var(--case-wood-dark), var(--case-wood) 8%, var(--case-wood-light) 50%, var(--case-wood) 92%, var(--case-wood-dark));
 }
 
 .shelf-card-thumb {
@@ -933,15 +957,11 @@
 }
 
 .shelf-card-title {
-  display: -webkit-box;
   margin-top: 2px;
-  overflow: hidden;
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
   text-wrap: balance;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
 .shelf-card-summary {
@@ -1053,24 +1073,23 @@
   margin: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .shelf-card,
-  .shelf-card[data-dock="top"] {
-    transform: none;
-    transition:
-      opacity 140ms linear,
-      visibility 0s linear 140ms;
-  }
+/* The same preference gate as the cover loops, including Save-Data. */
+.shelf-card[data-motion="false"] {
+  filter: none;
+  transform: none;
+  transition:
+    opacity 140ms linear,
+    visibility 0s linear 140ms;
+}
 
-  .shelf-card[data-open="true"] {
-    transition:
-      opacity 140ms linear,
-      visibility 0s;
-  }
+.shelf-card[data-motion="false"][data-open="true"] {
+  transition:
+    opacity 140ms linear,
+    visibility 0s;
+}
 
-  .shelf-card-arrow {
-    transition: none;
-  }
+.shelf-card[data-motion="false"] .shelf-card-arrow {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1079,13 +1098,6 @@
   .book-front {
     animation: none !important;
     transition: none !important;
-  }
-}
-
-/* On phones two books share a plank; centre them so the row looks placed. */
-@media (max-width: 639px) {
-  .shelf-books {
-    justify-content: center;
   }
 }
 
