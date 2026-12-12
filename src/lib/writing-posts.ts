@@ -9,8 +9,8 @@ import { mdxComponents } from "@blog/components/mdx";
 import { postComponents } from "@/components/writing/posts";
 import snapshot from "@/content/blog/snapshot.json";
 import { localPosts } from "@/content/posts";
-import { shelf, type ShelfBook } from "@/content/writing";
-import { countWords } from "./word-count";
+import { shelf } from "@/content/writing";
+import { countWords, formatWordCount } from "./word-count";
 
 /**
  * Build-time access to the posts: the imported deval-blog snapshot
@@ -35,10 +35,6 @@ export interface PostMeta {
   hideCoverImage: boolean;
   /** Prose words, counted at build time. */
   words: number;
-}
-
-export interface ShelfPost extends PostMeta {
-  book: ShelfBook;
 }
 
 interface Frontmatter {
@@ -91,9 +87,20 @@ export const getPostMeta = cache((slug: string): PostMeta => {
 });
 
 /** Every book on the shelf, newest first, joined with its cover design. */
-export function getShelfPosts(): ShelfPost[] {
+export function getShelfPosts() {
   return shelf
-    .map((book) => ({ ...getPostMeta(book.slug), book }))
+    .map((book) => {
+      const post = book.external ?? getPostMeta(book.slug);
+      const { title, summary, date } = post;
+      return {
+        book,
+        title,
+        summary,
+        date,
+        detail: "words" in post ? formatWordCount(post.words) : post.publisher,
+        words: "words" in post ? post.words : undefined,
+      };
+    })
     .sort((a, b) => postInstant(b.date).getTime() - postInstant(a.date).getTime());
 }
 
@@ -122,9 +129,16 @@ export const renderPost = cache(async (slug: string) => {
 
 /** A bare `2026-09-02` means that day where it was written, not UTC midnight. */
 export function postInstant(date: string) {
+  // A publisher may only give a month. Use its first day for sorting.
+  if (/^\d{4}-\d{2}$/.test(date)) date += "-01";
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00-04:00` : date);
 }
 
 export function formatPostDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(postInstant(date));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: date.length === 7 ? undefined : "numeric",
+    year: "numeric",
+    timeZone: "America/New_York",
+  }).format(postInstant(date));
 }

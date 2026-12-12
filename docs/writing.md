@@ -6,8 +6,9 @@
 `rel=canonical` and a matching `og:url`; deval-blog points its copies here.
 There are no redirects - the article is the page.
 
-Pieces published elsewhere (Rolodex, Towards Data Science) stay outbound links
-in the small "Published elsewhere" group under the shelf.
+Pieces published by Rolodex and Towards Data Science share the shelf and
+filters. Their covers and both Read links open the original URLs in a new
+tab. They have no local article route or MDX.
 
 ## The snapshot
 
@@ -89,8 +90,12 @@ GitHub Pages builds only from this repository.
 Shelf books are declared in `src/content/writing.ts`: slug, filter categories
 and the cover design (headline lines, italic subtitle, ground and inks from
 the 12-colour palette, headline position, corner label). Titles, summaries
-and dates come from the MDX frontmatter; word counts are computed at build
-time by `src/lib/word-count.ts` (prose only - no code, JSX or link targets).
+and dates come from MDX frontmatter for on-site articles. Word counts are
+computed at build time by `src/lib/word-count.ts` (prose only - no code, JSX
+or link targets). For outbound articles, set `external` on the shelf book
+with the title, summary, publisher, original URL and date (YYYY-MM when only
+the month is known). These get the minimum spine width and show the publisher
+in place of a word count. Issue numbers follow publication order across both.
 
 The shelf is a furnished room, drawn entirely in CSS and SVG: a built-in
 bookcase (crown, side panels, board-and-groove back, plinth) on a limewashed
@@ -100,8 +105,8 @@ eucalyptus, a linen stack, a bonsai, a leaning print; an olive tree
 and a floor lamp beside the case on wide screens). Day is white oak in window
 light; inkember is walnut at lamp-light. Every surface reads the `--room-*`,
 `--case-*` and `--decor-*` tokens in `globals.css`; wood, plaster and grain
-are cached noise tiles, so nothing is filtered per frame. Phones keep two
-objects so the case stays scannable.
+are cached noise tiles, so nothing is filtered per frame. Phones keep the bonsai
+and add the vase for even book counts to fill out the rows.
 
 Inside the case is real 3D (`ShelfStage.tsx`). The case front is the
 screen plane and the case is `--depth` deep. One perspective, set on the case
@@ -138,8 +143,9 @@ hovered one gets a passive card that docks at the top instead of covering
 the book under the pointer. Where the card would take more than a third of
 the screen or leave no room for the book above it - landscape phones, a
 320px-wide phone - it becomes a one-line bar with the title and Read.
-Escape, the close button or a tap elsewhere dismisses it; reduced motion
-fades it instead of sliding it.
+Escape, the close button or a tap elsewhere dismisses it. The card comes
+into focus over 200ms as it rises. With reduced motion or data saving, only
+the fade runs.
 
 ### Covers
 

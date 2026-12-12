@@ -1,12 +1,12 @@
 import { useId, type CSSProperties } from "react";
 import type { CoverDesign } from "@/content/writing";
-import { formatWordCount } from "@/lib/word-count";
 import { coverArt } from "./covers";
 
 export interface CoverPost {
   slug: string;
-  words: number;
-  year: number;
+  /** Word count for local posts, publisher for outbound articles. */
+  detail: string;
+  year: string;
   /** Chronological issue number, oldest first. */
   issue: number;
   cover: CoverDesign;
@@ -26,7 +26,7 @@ export function headlineSize(lines: string[]) {
 /**
  * One editorial cover: Swiss layout, a big uppercase grotesk headline at the
  * top or bottom left, an italic subtitle, tiny corner labels, the drawing,
- * and a footer with author, year and word count. Sized entirely in container
+ * and a footer with author, year and publication detail. Sized entirely in container
  * units, so the same markup reads as a full cover, a shelf book or a thumb.
  *
  * All of it is decorative to assistive tech - the link around it carries the
@@ -64,7 +64,7 @@ export function BookCover({ post, playing = false }: { post: CoverPost; playing?
         <span aria-hidden="true">·</span>
         <span>{post.year}</span>
         <span aria-hidden="true">·</span>
-        <span>{formatWordCount(post.words)}</span>
+        <span>{post.detail}</span>
       </p>
     </div>
   );

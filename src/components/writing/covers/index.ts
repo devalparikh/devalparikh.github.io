@@ -1,7 +1,10 @@
 import type { ComponentType } from "react";
 import type { ArtProps } from "./shared";
+import { BackpropArt } from "./BackpropArt";
+import { ChatArt } from "./ChatArt";
 import { CompoundArt } from "./CompoundArt";
 import { DurableArt } from "./DurableArt";
+import { GraphRagArt } from "./GraphRagArt";
 import { JevArt } from "./JevArt";
 import { MultiAgentArt } from "./MultiAgentArt";
 import { SpeculativeArt } from "./SpeculativeArt";
@@ -19,4 +22,7 @@ export const coverArt: Record<string, ComponentType<ArtProps>> = {
   "durable-execution-vs-atomic-execution": DurableArt,
   "speculative-decoding": SpeculativeArt,
   "vision-action-transformers-vla-wam": VlaArt,
+  "graphrag-architecture": GraphRagArt,
+  "visualizing-backpropagation": BackpropArt,
+  "realtime-nlp-chat": ChatArt,
 };

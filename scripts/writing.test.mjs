@@ -206,9 +206,10 @@ const shelfBooks = writingSource
     inks: /inks: \["(\w+)", "(\w+)"\]/.exec(chunk).slice(1),
   }));
 
-test("every shelf book is a post and has a hand-drawn cover", () => {
+test("the shelf has a hand-drawn cover for each post and outbound article", () => {
+  const outbound = ["graphrag-architecture", "visualizing-backpropagation", "realtime-nlp-chat"];
   const covers = read("src/components/writing/covers/index.ts");
-  assert.deepEqual(shelfBooks.map((book) => book.slug).sort(), [...AGREED_SLUGS].sort());
+  assert.deepEqual(shelfBooks.map((book) => book.slug).sort(), [...AGREED_SLUGS, ...outbound].sort());
   for (const book of shelfBooks) assert.match(covers, new RegExp(`"${book.slug}": \\w+Art`));
 });
 

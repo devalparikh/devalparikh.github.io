@@ -24,7 +24,7 @@ src/
     collection/  the shared row list, filter tabs and detail drawer
     home/        hero, social row, home-page preview lists
     photography/ Studio Deval: frame, hero, trail, Preview window, lightbox
-    writing/     the bookshelf, cover frame, eight cover drawings, blog overrides
+    writing/     the bookshelf, cover frame, cover drawings, blog overrides
     primitives/  Reveal, Portal, PageHeader, icons
   content/       all copy and data - see below
   lib/           theme, sound, and the gliding-indicator hook

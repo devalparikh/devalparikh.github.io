@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import type { Route } from "next";
 import { useLayoutEffect, useState, type Ref, type RefObject } from "react";
 import { Portal } from "@/components/primitives/Portal";
 import { interTight } from "@/lib/fonts";
-import { playInterfaceSound } from "@/lib/interface-sound";
 import {
   choosePreviewLayout,
   INLINE_LAYOUT,
@@ -13,15 +10,8 @@ import {
   type PreviewLayout,
   type PreviewSource,
 } from "@/lib/shelf-preview";
-import { formatWordCount } from "@/lib/word-count";
-import { BookCover, type CoverPost } from "./BookCover";
-
-export interface PreviewBook extends CoverPost {
-  title: string;
-  summary: string;
-  dateTime: string;
-  dateLabel: string;
-}
+import { BookCover } from "./BookCover";
+import { BookMeta, ReadLink, type PreviewBook } from "./BookLink";
 
 const px = (value: string) => Number.parseFloat(value) || 0;
 
@@ -134,7 +124,7 @@ export function usePreviewLayout(
 
 interface ShelfPreviewCardProps {
   book: PreviewBook;
-  href: Route;
+  motion: boolean;
   open: boolean;
   layout: PreviewLayout;
   /** Tapped or focused: offer Read and Close. A mouse hover is a passive caption. */
@@ -150,13 +140,14 @@ interface ShelfPreviewCardProps {
  * capture its fixed position. It stays mounted, hidden, so it can be measured
  * and can animate out holding the last book it showed.
  */
-export function ShelfPreviewCard({ book, href, open, layout, interactive, onClose, cardRef }: ShelfPreviewCardProps) {
+export function ShelfPreviewCard({ book, motion, open, layout, interactive, onClose, cardRef }: ShelfPreviewCardProps) {
   return (
     <Portal>
       <div
         ref={cardRef}
         className={`shelf-card ${interTight.variable}`}
         data-open={open}
+        data-motion={motion}
         data-variant={layout.mode === "compact" ? "compact" : "card"}
         data-dock={layout.dock}
         data-interactive={interactive}
@@ -164,27 +155,17 @@ export function ShelfPreviewCard({ book, href, open, layout, interactive, onClos
         aria-label={`Preview: ${book.title}`}
         inert={!open}
       >
-        <span className="shelf-card-lip" aria-hidden="true" />
         <div className="shelf-card-thumb" aria-hidden="true">
           <BookCover post={book} />
         </div>
         <div className="shelf-card-body">
-          <p className="shelf-caption-meta">
-            <time dateTime={book.dateTime}>{book.dateLabel}</time> · {formatWordCount(book.words)}
-          </p>
+          <BookMeta book={book} />
           <p className="shelf-card-title">{book.title}</p>
           <p className="shelf-card-summary">{book.summary}</p>
         </div>
         {interactive && (
           <>
-            <Link href={href} className="shelf-card-open" onClick={() => playInterfaceSound("tap")}>
-              <span>
-                Read<span className="shelf-card-open-long"> the article</span>
-              </span>
-              <span aria-hidden="true" className="shelf-card-arrow">
-                →
-              </span>
-            </Link>
+            <ReadLink book={book} className="shelf-card-open" />
             <button type="button" className="shelf-card-close" aria-label="Close preview" onClick={onClose}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="m4.5 4.5 7 7m0-7-7 7" />
