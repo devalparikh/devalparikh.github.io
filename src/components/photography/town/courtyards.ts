@@ -139,7 +139,7 @@ export function courtyards(m: Model, street: ReturnType<typeof streets>, n: Retu
         form("drum", dx, 0.078, 0.044, 0.092, 0.012, 0.092, paper, clock, Math.PI / 2);
         form("box", dx, 0.086, 0.054, 0.012, 0.048, 0.008, iron, clock, 0, 0, dx * 11);
       }
-      tree(7.96, -2.97, 2.52, "#a7b988");
+      tree(9.15, -1.6, 2.22, "#e4aba6");
       form("setts", 7.12, 0.073, 0.54, 2.78, 0.012, 1.95, "#d3ccab");
       trestle(7.12, 0.54, 0.92, 0.88, 0.53);
       for (let i = 0; i < 64; i++) {

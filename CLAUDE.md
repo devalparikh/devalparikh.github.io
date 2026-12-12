@@ -216,8 +216,10 @@ Theme tokens are shared, so light and dark carry over.
 - **Town** - the hero's 3D map lives in `components/photography/town/`. The
   hand-built districts (`squares.ts`) sit inside a generated ring of terraces,
   sea and forest (`infill.ts`). Static scenery uses the `fill*` shape aliases
-  in `model.ts`: a batch with any moving member re-uploads every matrix each
-  frame, so keep static detail out of those batches. Infill draws from its own
+  in `model.ts`. Instance batches put moving parts first and upload only that
+  range between visibility changes. Each `place` owns its routes, so register
+  them while building that lot and use absolute time to resume after culling.
+  Mark the root of each moving hierarchy with `userData.moving`. Infill draws from its own
   seeded RNG, so it never shifts the districts' shared `random()` sequence.
 - Lenses come from EXIF, or from `BUILT_IN_LENSES` in `lib/photos.ts` for
   fixed-lens bodies that write none.

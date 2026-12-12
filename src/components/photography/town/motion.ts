@@ -30,3 +30,31 @@ export function lapDistance(point: (lap: number) => readonly [number, number, nu
     return whole * lengths[samples] + lengths[i] + (sample - i) * (lengths[i + 1] - lengths[i]);
   };
 }
+
+// Arc length around a block, starting just after the south-west turn.
+// Straight and curved sections share a tangent and speed at every join.
+export function blockLoop(halfX: number, halfZ: number, radius: number) {
+  const x = halfX - radius, z = halfZ - radius;
+  const arc = radius * Math.PI / 2;
+  const south = 2 * x + arc, east = 2 * z + arc;
+  const length = 2 * (south + east);
+  function at(distance: number) {
+    let s = distance % length;
+    if (s < 0) s += length;
+    const back = s >= south + east;
+    if (back) s -= south + east;
+    const vertical = s >= south;
+    if (vertical) s -= south;
+    const half = vertical ? z : x;
+    const turn = Math.max(0, s - 2 * half) / radius;
+    const along = Math.min(s, 2 * half) - half + radius * Math.sin(turn);
+    const across = (vertical ? x : z) + radius * Math.cos(turn);
+    const sign = back ? -1 : 1;
+    return {
+      x: sign * (vertical ? across : along),
+      z: sign * (vertical ? -along : across),
+      heading: (back ? Math.PI : 0) + (vertical ? Math.PI / 2 : 0) + turn,
+    };
+  }
+  return { length, south, east, at };
+}

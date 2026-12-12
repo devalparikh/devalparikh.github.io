@@ -1,3 +1,4 @@
+import { blockLoop } from "./motion";
 import type { Group } from "three";
 import type { Model } from "./model";
 
@@ -59,13 +60,14 @@ export function infill(m: Model, grid: Grid, occupied: [number, number][], radiu
   const [north, south] = span(-radius, radius, rowPitch);
   for (const [fill, from, to] of [["sea", -radius, -2], ["forest", 2, radius]] as const) {
     const [west, east] = span(from, to, pitch);
-    const slab = m.place(roadCenterX, 0);
+    const slab = m.place(roadCenterX, 0, 0);
     if (fill === "sea") form("fillLagoon", (west + east) / 2, -0.18, (north + south) / 2, east - west, 0.12, south - north, sea, slab);
     else form("fillMeadow", (west + east) / 2, -0.17, (north + south) / 2, east - west, 0.12, south - north, "#9cb298", slab);
   }
 
   for (const { col, row, fill } of cells) {
-    const lot = m.place(col * pitch, row * rowPitch);
+    const tall = row === -radius + 1;
+    const lot = m.place(col * pitch, row * rowPitch, fill === "city" ? (tall ? 12 : 7) : 5);
     // Forest floors share the lowered slab.
     if (fill === "forest") lot.position.y = -0.11;
     if (fill === "sea") seaCell(lot, col, row);
@@ -73,7 +75,6 @@ export function infill(m: Model, grid: Grid, occupied: [number, number][], radiu
     else {
       // The row just behind the map (north, away from the camera) rises into
       // mid-rise blocks without hiding any district. The rest stay terraces.
-      const tall = row === -radius + 1;
       cityCell(lot, tall);
       city.push({ col, row });
     }
@@ -180,7 +181,7 @@ export function infill(m: Model, grid: Grid, occupied: [number, number][], radiu
     }
     walkers(parent, 12);
     // Street trees and lamps stand at the curb edge of every pavement.
-    const edge = sidewalk * 0.3;
+    const edge = sidewalk * 0.16;
     const street = (x: number, z: number) => {
       if (rand() < 0.16) lamp(parent, x, z);
       else canopy(parent, x, z, 1.95 + rand() * 0.45, pick(["#839866", "#97b47e", "#8aa06d"]));
@@ -198,46 +199,54 @@ export function infill(m: Model, grid: Grid, occupied: [number, number][], radiu
   // Pedestrians loop the pavement, between the street trees and the shop
   // fronts: a simple figure, since at this distance it is a few pixels tall.
   function walkers(parent: Group, count: number) {
-    const hx = curbWidth / 2 - 0.52, hz = curbDepth / 2 - 0.52;
-    const loop = 4 * (hx + hz);
+    const hx = curbWidth / 2 - 0.55, hz = curbDepth / 2 - 0.55;
+    const inner = blockLoop(hx, hz, 0.42), outer = blockLoop(hx + 0.1, hz + 0.1, 0.52);
     let previous = { reverse: false, speed: 0.36, start: 0 };
     for (let i = 0; i < count; i++) {
       const g = m.group(0, 0.07, 0, parent);
       g.userData.moving = true;
       g.scale.setScalar(0.8 + rand() * 0.12);
       const shirt = pick(shirts), legs = pick(["#334548", "#495669", "#7c6a58"]);
-      form("octagon", 0, 0.58, 0, 0.3, 0.36, 0.2, shirt, g);
-      form("round", 0, 0.87, 0, 0.2, 0.22, 0.2, pick(["#bd8060", "#956446", "#d9a584", "#af765b"]), g);
-      form("round", 0, 0.94, -0.02, 0.21, 0.12, 0.2, pick(["#493930", "#684737", "#39383a", "#c9a46a"]), g);
-      if (rand() < 0.4) form("box", 0.17, 0.48, 0, 0.06, 0.2, 0.16, pick(["#8a6a55", "#f2eadb", "#bf5445"]), g);
+      const skin = pick(["#bd8060", "#956446", "#d9a584", "#af765b"]);
+      const hair = pick(["#493930", "#684737", "#39383a", "#c9a46a"]);
+      form("coat", 0, 0.58, 0, 0.32, 0.38, 0.22, shirt, g);
+      form("round", 0, 0.855, 0.01, 0.21, 0.25, 0.2, skin, g);
+      form("round", 0, 0.93, -0.014, 0.22, 0.15, 0.218, hair, g);
+      form("round", 0, 0.85, 0.108, 0.048, 0.058, 0.05, skin, g);
+      if (i % 3 === 0) form("round", 0, 0.91, -0.113, 0.14, 0.15, 0.12, hair, g);
+      const bag = rand() < 0.4 ? pick(["#8a6a55", "#f2eadb", "#bf5445"]) : undefined;
       const stride = [-1, 1].map(side => {
-        const hip = m.group(side * 0.07, 0.42, 0, g);
-        form("drum", 0, -0.2, 0, 0.09, 0.4, 0.09, legs, hip);
-        return hip;
+        form("round", side * 0.045, 0.872, 0.1, 0.025, 0.029, 0.02, iron, g);
+        const arm = m.group(side * 0.154, 0.686, 0, g);
+        form("round", 0, -0.093, 0, 0.093, 0.269, 0.11, shirt, arm);
+        form("round", 0, -0.243, 0.03, 0.073, 0.108, 0.083, skin, arm);
+        if (bag && side === 1) {
+          form("box", 0.031, -0.356, 0.032, 0.083, 0.156, 0.186, bag, arm);
+          form("rim", 0.031, -0.269, 0.032, 0.117, 0.103, 0.13, wood, arm, 0, Math.PI / 2);
+        }
+        const hip = m.group(side * 0.069, 0.42, 0, g);
+        form("post", 0, -0.186, 0, 0.1, 0.38, 0.104, legs, hip);
+        form("round", 0, -0.38, 0.027, 0.116, 0.086, 0.18, iron, hip);
+        return { hip, arm, side };
       });
       // Every third walker keeps pace beside the one before, as a couple.
       const couple = i % 3 === 2;
-      const reverse = couple ? previous.reverse : i % 2 === 1, inset = reverse ? -0.1 : 0;
+      const reverse = couple ? previous.reverse : i % 2 === 1, loop = reverse ? outer : inner;
       const speed = couple ? previous.speed : 0.32 + rand() * 0.12;
-      const start = couple ? previous.start + 0.34 : rand() * loop;
+      const start = couple ? previous.start + 0.34 : rand() * loop.length;
       previous = { reverse, speed, start };
       m.choreographies.push(t => {
-        let s = (start + (reverse ? -1 : 1) * speed * t) % loop;
-        if (s < 0) s += loop;
-        const ax = hx - inset, az = hz - inset;
-        let x: number, z: number, heading: number;
-        // Counter-clockwise around the block, seen from above.
-        if (s < 2 * ax) [x, z, heading] = [-ax + s, az, Math.PI / 2];
-        else if ((s -= 2 * ax) < 2 * az) [x, z, heading] = [ax, az - s, Math.PI];
-        else if ((s -= 2 * az) < 2 * ax) [x, z, heading] = [ax - s, -az, -Math.PI / 2];
-        else [x, z, heading] = [-ax, -az + (s - 2 * ax), 0];
+        const { x, z, heading } = loop.at(start + (reverse ? -1 : 1) * speed * t);
         g.position.x = roadCenterX + x;
         g.position.z = z;
-        g.rotation.y = heading + (reverse ? Math.PI : 0);
-        const swing = Math.sin(t * speed * 14 + start);
-        stride[0].rotation.x = 0.45 * swing;
-        stride[1].rotation.x = -0.45 * swing;
-        g.position.y = 0.07 + 0.015 * Math.abs(swing);
+        g.rotation.y = heading + (reverse ? 3 : 1) * Math.PI / 2;
+        const swing = Math.sin(t * speed * 10 + start);
+        for (const { hip, arm, side } of stride) {
+          hip.rotation.x = side * 0.33 * swing;
+          arm.rotation.x = -side * 0.29 * swing - 0.1;
+        }
+        g.position.y = 0.07 - 0.015 * swing * swing;
+        g.rotation.z = 0.033 * swing;
       });
     }
   }

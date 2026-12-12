@@ -69,6 +69,10 @@ export function mountTown(canvas: HTMLCanvasElement) {
   scene.add(sky, sun, rim, shadow);
   const town = buildTown();
   scene.add(town.root);
+  // Lights and the shadow plane are fixed. sync updates the visible lots
+  // once, before copying their world transforms into the instance buffers.
+  scene.updateMatrixWorld(true);
+  scene.matrixWorldAutoUpdate = false;
   // Fit the occupied lots in camera space. The stepped shoreline makes the
   // projected centre different from the centre of the bounding rectangle.
   const right = new T.Vector3(angle.z, 0, -angle.x).normalize();
@@ -94,6 +98,7 @@ export function mountTown(canvas: HTMLCanvasElement) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0,
     previous = 0,
+    nextDraw = 0,
     time = 0,
     visible = true,
     dirty = true;
@@ -116,10 +121,13 @@ export function mountTown(canvas: HTMLCanvasElement) {
     frame = 0;
     if (!visible || document.hidden) return;
     const dt = previous ? Math.min((now - previous) / 1000, 0.25) : 0;
-    if (!motion.matches && now - previous < 32 && !dirty) {
+    // Keep an absolute cadence at 30 Hz, including on 90/120 Hz displays.
+    // Input invalidates immediately. Never catch up a backlog after a stall.
+    if (!motion.matches && now + 1 < nextDraw && !dirty) {
       wake();
       return;
     }
+    nextDraw = (dirty || now - nextDraw >= 1000 / 30 ? now : nextDraw) + 1000 / 30;
     previous = now;
     if (!motion.matches) time += dt;
     const target = Number(isNight());
@@ -139,7 +147,6 @@ export function mountTown(canvas: HTMLCanvasElement) {
       track(tourTime);
     }
     town.waterTime.value = time;
-    for (const animate of town.choreographies) animate(time);
     for (const [i, tree] of town.trees.entries()) {
       tree.getWorldPosition(treePosition);
       const near = Math.max(0, 1 - treePosition.distanceTo(hit) / 2.85);
@@ -148,8 +155,8 @@ export function mountTown(canvas: HTMLCanvasElement) {
       tree.rotation.x = motion.matches ? 0 : 0.019 * Math.cos(gust * 0.7);
     }
     controls.update();
-    town.sync();
-    town.setMapScale(canvas.height * camera.zoom / (camera.top - camera.bottom) < 20);
+    town.sync(camera, time);
+    town.setMapScale(canvas.height * camera.zoom / (camera.top - camera.bottom) < 68);
     renderer.render(scene, camera);
     dirty = false;
     if (!motion.matches) wake();
@@ -170,7 +177,7 @@ export function mountTown(canvas: HTMLCanvasElement) {
     // The hero opens on the studio in its neighbourhood rather than on the
     // shop row alone: pulled back so the streets and skyline around it fill
     // the frame. Portrait screens pull back less to keep the sign legible.
-    const pullBack = aspect < 1 ? 1.75 : 2;
+    const pullBack = aspect < 1 ? 1.55 : 1.86;
     center.z = studioView.z - (aspect < 1 ? 0 : 4.5);
     const span = expanded ? Math.max(extent.y, extent.x / aspect) * 1.07 : Math.max(10.2, 9.1 / aspect) * pullBack;
     // The closest zoom still reaches the old close-up and a little beyond.
